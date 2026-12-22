@@ -142,16 +142,19 @@ def save_last_signal_time(signal_time, path: str = STATE_PATH):
 
 
 def save_live_state(signal_time, daily_state: dict = None, path: str = STATE_PATH,
-                    order_state: dict = None):
+                    order_state: dict = None, paper_trading: bool = None):
     """Atomically persist signal and daily risk state."""
     directory = os.path.dirname(path)
     if directory:
         os.makedirs(directory, exist_ok=True)
     temporary_path = f"{path}.tmp"
+    previous_state = load_live_state(path)
     payload = {
         "last_signal_time": signal_time.isoformat() if signal_time is not None else None,
         "daily_state": daily_state,
         "order_state": order_state,
+        "paper_trading": previous_state.get("paper_trading", True)
+        if paper_trading is None else paper_trading,
     }
     with open(temporary_path, "w", encoding="utf-8") as f:
         json.dump(payload, f)
@@ -393,6 +396,9 @@ def run():
     # config.py's symbol (OandaBroker takes whatever instrument you pass).
     instrument = getattr(broker, "symbol", cfg.symbol)
     saved_state = load_live_state(cfg.live_state_path)
+    if "paper_trading" in saved_state:
+        cfg.paper_trading = bool(saved_state["paper_trading"])
+        cfg.validate()
     last_traded_signal_time = saved_state.get("last_signal_time")
     day = DailyState.from_dict(
         saved_state.get("daily_state"),
