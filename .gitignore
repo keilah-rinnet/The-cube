@@ -2,3 +2,8 @@
 equity_curve.png
 __pycache__/
 .env
+backend/logs/users.json
+
+node_modules/
+frontend/node_modules/
+.vscode/
